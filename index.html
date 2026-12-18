@@ -220,17 +220,18 @@
   input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 32px; background: var(--white); border: 3px solid var(--ink); }
   input[type="range"]::-moz-range-thumb { width: 10px; height: 28px; border-radius: 0; background: var(--white); border: 3px solid var(--ink); }
   .score { font-family: "Galmuri14", var(--font); font-size: 48px; line-height: 1; }
-  .wheel-wrap { display: flex; justify-content: center; padding: 8px 0 12px; }
-  #wheel { width: 240px; height: 240px; cursor: crosshair; touch-action: none; image-rendering: pixelated; }
+  /* 조작 칸: 슬라이더와 컬러 써클이 같은 높이를 쓰게 해서, 모드를 바꿔도 상자 크기가 그대로 */
+  .ctrl { height: 200px; display: flex; flex-direction: column; justify-content: center; }
+  .ctrl .slider { height: 60px; }
+  .wheel-wrap { display: flex; justify-content: center; }
+  #wheel { width: 200px; height: 200px; cursor: crosshair; touch-action: none; image-rendering: pixelated; }
   .final { margin-top: 12px; padding-top: 12px; border-top: 3px dotted var(--line); }
   .final-title { display: inline-block; padding: 2px 10px; background: var(--ink); color: var(--yellow); font-size: 12px; font-weight: 700; letter-spacing: 1px; }
   .final .score { margin: 10px 0 8px; }
   .round-list { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   .round-list span { padding: 0 8px; border: 2px solid var(--ink); background: var(--white); font-size: 12px; font-weight: 700; }
-  .result { min-height: 120px; margin-top: 20px; padding: 16px; background: var(--paper); }
+  .result { min-height: 160px; margin-top: 20px; padding: 16px; background: var(--paper); }
   .result p + p { margin-top: 6px; }
-  /* 슬라이더는 컬러 써클보다 낮아서, 결과 칸을 늘려 두 방식의 박스 높이를 맞춤 */
-  .result.tall { min-height: 224px; }
 
   /* ---------- 명도대비 ---------- */
   .preview { padding: 20px; margin-top: 20px; border: 3px solid var(--ink); }
@@ -450,17 +451,19 @@
           <label><input type="radio" name="gmode" value="wheel"><span>컬러 써클</span></label>
         </div>
         <!-- 컬러 써클: 바깥 링 = 색상, 안쪽 네모 = 채도(가로)·밝기(세로) -->
-        <div class="wheel-wrap" id="wheelWrap" hidden>
-          <canvas id="wheel" width="240" height="240" aria-label="컬러 써클: 바깥 링에서 색상, 안쪽 네모에서 채도와 밝기를 고르세요"></canvas>
+        <div class="ctrl">
+          <div class="wheel-wrap" id="wheelWrap" hidden>
+            <canvas id="wheel" width="200" height="200" aria-label="컬러 써클: 바깥 링에서 색상, 안쪽 네모에서 채도와 밝기를 고르세요"></canvas>
+          </div>
+          <div class="slider hs-row"><label class="field" for="hSlider">색상</label><input type="range" id="hSlider" min="0" max="359" value="180"><output id="hOut">180</output></div>
+          <div class="slider hs-row"><label class="field" for="sSlider">채도</label><input type="range" id="sSlider" min="0" max="100" value="50"><output id="sOut">50</output></div>
+          <div class="slider hs-row"><label class="field" for="lSlider">밝기</label><input type="range" id="lSlider" min="0" max="100" value="50"><output id="lOut">50</output></div>
         </div>
-        <div class="slider hs-row"><label class="field" for="hSlider">색상</label><input type="range" id="hSlider" min="0" max="359" value="180"><output id="hOut">180</output></div>
-        <div class="slider hs-row"><label class="field" for="sSlider">채도</label><input type="range" id="sSlider" min="0" max="100" value="50"><output id="sOut">50</output></div>
-        <div class="slider hs-row"><label class="field" for="lSlider">밝기</label><input type="range" id="lSlider" min="0" max="100" value="50"><output id="lOut">50</output></div>
         <div class="actions">
           <button class="btn" id="checkBtn">확인</button>
           <button class="btn white" id="nextBtn" disabled>다음 문제</button>
         </div>
-        <div class="result tall" id="gameResult"><p class="muted">슬라이더나 컬러 써클로 색을 맞춘 뒤 [확인]을 누르세요.</p></div>
+        <div class="result" id="gameResult"><p class="muted">슬라이더나 컬러 써클로 색을 맞춘 뒤 [확인]을 누르세요.</p></div>
       </div>
     </div>
   </section>
@@ -1315,7 +1318,6 @@ document.querySelectorAll('input[name="gmode"]').forEach(function (r) {
   r.addEventListener("change", function () {
     var isWheel = r.value === "wheel";
     document.getElementById("wheelWrap").hidden = !isWheel;
-    document.getElementById("gameResult").classList.toggle("tall", !isWheel);
     document.querySelectorAll(".hs-row").forEach(function (row) { row.hidden = isWheel; });
     syncHsvFromSliders();
     sqHue = null;
