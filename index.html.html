@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>컬러메이트 - 도트 컬러 도우미</title>
+<!-- 도트(픽셀) 한글 폰트: 갈무리 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+  /* ---------- 디자인 기준값 (모든 페이지 공통) ---------- */
+  :root {
+    color-scheme: light;
+    --ink: #1B1B2F;        /* 외곽선, 글자 */
+    --paper: #F4F1E8;      /* 바탕 */
+    --white: #FFFFFF;
+    --line: #D8D2C2;       /* 옅은 구분선 */
+    --yellow: #FFD23F;     /* 주요 버튼, 선택 표시 */
+    --pink: #FF6B9A;       /* 경고 */
+    --mint: #5CE1B9;       /* 통과 */
+    --gray: #6B6B80;       /* 보조 글자 */
+    --font: "Galmuri11", "Galmuri9", monospace;
+    --gap: 24px;           /* 상자 사이 간격 */
+    --pad: 24px;           /* 상자 안쪽 여백 */
+    --width: 1080px;       /* 내용 최대 너비 */
+    --bar: 64px;           /* 메뉴바 높이 */
+  }
+  html { overflow-y: scroll; }   /* 스크롤바 유무로 페이지마다 화면이 밀리지 않게 */
+  * { box-sizing: border-box; min-width: 0; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink);
+    background: var(--paper);
+    -webkit-font-smoothing: none;
+  }
+  h1, h2, h3 { font-weight: 700; margin: 0; }
+  [hidden] { display: none !important; }   /* hidden을 붙인 요소는 display 설정과 상관없이 숨김 */
+  p { margin: 0; }
+
+  /* 도트 테두리 상자: 모서리가 계단처럼 깎인 모양 */
+  .box {
+    background: var(--white);
+    padding: var(--pad);
+    box-shadow: 0 -4px 0 0 var(--ink), 0 4px 0 0 var(--ink), -4px 0 0 0 var(--ink), 4px 0 0 0 var(--ink);
+    margin: 4px;
+  }
+  .box-title { display: inline-block; margin-bottom: 16px; padding: 2px 10px; background: var(--ink); color: var(--white); font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+
+  /* ---------- 버튼 ---------- */
+  .btn {
+    font: 700 14px var(--font);
+    height: 44px; padding: 0 18px; margin: 3px;
+    border: 0; cursor: pointer;
+    color: var(--ink); background: var(--yellow);
+    box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink), inset 0 -4px 0 0 rgba(0, 0, 0, 0.15);
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink); }
+  .btn.white { background: var(--white); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible { outline: 3px dashed var(--pink); outline-offset: 4px; }
+
+  /* ---------- 타이틀 화면 ---------- */
+  #title {
+    position: fixed; inset: 0; z-index: 30;
+    background-color: var(--ink);
+    background-image: radial-gradient(#4A4A6A 1.5px, transparent 1.5px);
+    background-size: 24px 24px;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  #title.active { display: flex; }
+  .title-wrap { display: flex; flex-direction: column; align-items: center; gap: 36px; width: 100%; max-width: 420px; }
+  .pixel-row { display: flex; gap: 8px; }
+  .pixel-row span { width: 24px; height: 24px; animation: blink-color 2.4s steps(1) infinite; }
+  .pixel-row span:nth-child(2) { animation-delay: -0.4s; }
+  .pixel-row span:nth-child(3) { animation-delay: -0.8s; }
+  .pixel-row span:nth-child(4) { animation-delay: -1.2s; }
+  .pixel-row span:nth-child(5) { animation-delay: -1.6s; }
+  @keyframes blink-color {
+    0% { background: var(--pink); } 20% { background: var(--yellow); } 40% { background: var(--mint); }
+    60% { background: #4D8DFF; } 80% { background: #B07CFF; }
+  }
+  .logo { font-family: "Galmuri14", var(--font); font-size: clamp(40px, 10vw, 64px); line-height: 1; color: var(--yellow); text-shadow: 4px 4px 0 var(--pink); margin-top: -12px; }
+  .menu-box {
+    width: 100%; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px;
+    box-shadow: 0 -4px 0 0 var(--white), 0 4px 0 0 var(--white), -4px 0 0 0 var(--white), 4px 0 0 0 var(--white);
+  }
+  .menu-box button {
+    display: flex; align-items: center; gap: 10px; width: 100%; height: 48px; padding: 0 12px;
+    font: 700 17px var(--font); color: var(--white); background: transparent; border: 0; cursor: pointer; text-align: left;
+  }
+  .menu-box .cursor { width: 14px; color: var(--yellow); visibility: hidden; }
+  .menu-box button.sel { color: var(--yellow); }
+  .menu-box button.sel .cursor { visibility: visible; animation: blink 0.8s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---------- 상단 메뉴바 (모든 페이지 공통) ---------- */
+  header { position: sticky; top: 0; z-index: 10; background: var(--ink); }
+  .bar { max-width: var(--width); height: var(--bar); margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 16px; }
+  .home { flex: none; font: 700 18px "Galmuri14", var(--font); color: var(--yellow); background: none; border: 0; cursor: pointer; height: 44px; padding: 0; }
+  nav { display: flex; gap: 4px; overflow-x: auto; margin-left: auto; scrollbar-width: none; }
+  nav button {
+    flex: none; height: 40px; padding: 0 14px; border: 0; cursor: pointer;
+    font: 700 13px var(--font); color: #C8C8DC; background: transparent;
+  }
+  nav button:hover { color: var(--white); }
+  nav button[aria-current="page"] { background: var(--yellow); color: var(--ink); }
+
+  /* ---------- 페이지 틀 (모든 페이지 공통) ---------- */
+  main { max-width: var(--width); margin: 0 auto; padding: 40px 20px 80px; }
+  .page { display: none; }
+  .page.active { display: grid; gap: var(--gap); }
+  .page-head { height: 84px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
+  .page-head h2 { font-family: "Galmuri14", var(--font); font-size: 28px; line-height: 1.2; }
+  .page-head p { color: var(--gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .muted { color: var(--gray); font-size: 12px; }
+  .field { font-weight: 700; width: 52px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+
+  input[type="color"] { width: 52px; height: 44px; padding: 3px; border: 3px solid var(--ink); background: var(--white); cursor: pointer; }
+  input[type="text"] { width: 116px; height: 44px; padding: 0 10px; border: 3px solid var(--ink); background: var(--white); font: 700 15px var(--font); color: var(--ink); }
+
+  /* 도트 체크박스 / 라디오 */
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chips label, .toggle { position: relative; cursor: pointer; }
+  .chips input, .toggle input { position: absolute; opacity: 0; }
+  .chips span { display: inline-block; height: 36px; line-height: 30px; padding: 0 12px; font-weight: 700; border: 3px solid var(--ink); background: var(--white); }
+  .chips input:checked + span { background: var(--ink); color: var(--yellow); }
+  .toggle span { display: inline-flex; align-items: center; gap: 8px; height: 44px; font-weight: 700; }
+  .toggle span::before { content: ""; width: 18px; height: 18px; border: 3px solid var(--ink); background: var(--white); }
+  .toggle input:checked + span::before { background: var(--ink); box-shadow: inset 0 0 0 3px var(--yellow); }
+  .chips input:focus-visible + span, .toggle input:focus-visible + span { outline: 3px dashed var(--pink); outline-offset: 3px; }
+  .setting { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px 12px; align-items: center; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 20px; padding-top: 20px; border-top: 3px dotted var(--line); }
+
+  /* ---------- 팔레트 ---------- */
+  .palette { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: var(--gap); }
+  .card { padding: 0; overflow: hidden; }
+  .card.locked { background: #FFF7D6; }
+  .chip-wrap { position: relative; }
+  .chip { display: block; width: 100%; height: 140px; border: 0; border-bottom: 4px solid var(--ink); cursor: pointer; }
+  .lock-btn {
+    position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; padding: 0;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    background: var(--white); color: var(--ink); border: 3px solid var(--ink);
+  }
+  .lock-btn[aria-pressed="true"] { background: var(--ink); color: var(--yellow); }
+  .warn-tag { position: absolute; left: 8px; top: 8px; padding: 2px 6px; font-size: 11px; font-weight: 700; background: var(--pink); color: var(--ink); border: 2px solid var(--ink); cursor: help; }
+  /* 인쇄 주의 태그에 마우스를 올리면 설명이 나옴 */
+  .warn-tip { display: none; position: absolute; left: 8px; right: 8px; top: 34px; z-index: 2; padding: 8px; font-size: 11px; line-height: 1.5; background: var(--ink); color: var(--white); }
+  .warn-tag:hover + .warn-tip, .warn-tag:focus + .warn-tip { display: block; }
+  .codes { padding: 10px 10px 12px; }
+  .codes button { display: flex; justify-content: space-between; gap: 6px; width: 100%; height: 26px; padding: 0 6px; border: 0; background: transparent; cursor: pointer; font: 400 12px var(--font); color: var(--ink); }
+  .codes button:hover { background: var(--paper); }
+  .codes b { color: var(--gray); }
+  .codes .hex { font-weight: 700; font-size: 14px; }
+
+  /* ---------- 작은 색 띠 ---------- */
+  .mini { display: flex; flex: 1; min-width: 220px; border: 3px solid var(--ink); }
+  .mini button { flex: 1; height: 40px; border: 0; cursor: pointer; font: 400 10px var(--font); }
+
+  /* ---------- 보관함 ---------- */
+  .saved-item { display: flex; align-items: center; gap: 12px; padding: 20px 0 34px; border-bottom: 3px dotted var(--line); flex-wrap: wrap; }
+  .saved-item:first-of-type { padding-top: 0; }
+  .saved-item:last-child { border-bottom: 0; padding-bottom: 14px; }
+  .saved-item .name { position: relative; width: 180px; font-weight: 700; }
+  /* 이름 칸: 평소엔 글자처럼 보이다가 마우스를 올리면 입력칸 테두리가 보임 */
+  input[type="text"].name-input { width: 100%; height: 36px; padding: 0 8px; border: 2px dashed var(--line); background: transparent; font-size: 14px; }
+  input[type="text"].name-input:hover, input[type="text"].name-input:focus { border: 2px solid var(--ink); background: var(--white); }
+  .saved-item .name small { position: absolute; left: 0; top: calc(100% + 4px); font-weight: 400; color: var(--gray); white-space: nowrap; }
+  .empty { color: var(--gray); }
+
+  /* ---------- 트렌드 ---------- */
+  .detail { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--gap); }
+  .detail-chip { height: 200px; display: flex; border: 4px solid var(--ink); }
+  .detail-chip i, .year .sw i { flex: 1; }
+  .detail h3 { font-family: "Galmuri14", var(--font); font-size: 22px; }
+  .suggest { display: grid; gap: 10px; margin: 14px 0 18px; }
+  .suggest .label { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .years { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+  .year { padding: 0; border: 3px solid var(--ink); background: var(--white); cursor: pointer; text-align: left; font: inherit; color: var(--ink); }
+  .year .sw { display: flex; height: 64px; border-bottom: 3px solid var(--ink); }
+  .year .txt { padding: 6px 8px; }
+  .year .txt b { display: block; font-size: 15px; }
+  .year .txt span { display: block; font-size: 11px; color: var(--gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .year[aria-pressed="true"] { background: var(--yellow); }
+
+  /* ---------- 사진 추출 ---------- */
+  .drop { position: relative; display: flex; align-items: center; justify-content: center; height: 320px; padding: 16px; border: 3px dashed var(--ink); background: var(--paper); cursor: pointer; text-align: center; overflow: hidden; }
+  .drop.over { background: #FFF7D6; }
+  .drop:focus-within { outline: 3px dashed var(--pink); outline-offset: 4px; }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .drop img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .prow { display: grid; grid-template-columns: 56px minmax(0, 1fr) 64px; gap: 12px; align-items: center; width: 100%; height: 56px; padding: 0; border: 0; border-bottom: 3px dotted var(--line); background: none; cursor: pointer; font: inherit; color: var(--ink); text-align: left; }
+  .prow:hover { background: var(--paper); }
+  .prow i { height: 40px; border: 3px solid var(--ink); }
+  .prow > span { display: block; }
+  .prow .pbar { display: block; height: 8px; margin: 4px auto 0 0; background: var(--ink); }
+  .prow .pct { text-align: right; color: var(--gray); }
+
+  /* ---------- 톤 단계 ---------- */
+  .tones { display: grid; grid-template-columns: repeat(var(--n, 10), minmax(0, 1fr)); border: 3px solid var(--ink); }
+  .tone { display: flex; flex-direction: column; justify-content: space-between; height: 180px; padding: 10px 8px; border: 0; cursor: pointer; font: 400 12px var(--font); text-align: left; }
+  .tone b { font-size: 15px; }
+  .tone .base-tag { align-self: flex-start; padding: 0 4px; font-size: 11px; font-weight: 700; background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); }
+
+  /* ---------- 색감 훈련 게임 ---------- */
+  .game-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .game-stats span { padding: 2px 10px; border: 2px solid var(--ink); font-size: 12px; font-weight: 700; }
+  .duel-box { display: flex; flex-direction: column; }
+  .duel-box .box-title { align-self: flex-start; }
+  .duel { flex: 1; display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .duel div { min-height: 140px; border: 4px solid var(--ink); display: flex; align-items: flex-end; padding: 10px; font-weight: 700; }
+  .duel b { padding: 0 6px; background: var(--white); color: var(--ink); border: 2px solid var(--ink); font-size: 12px; }
+  .slider { display: grid; grid-template-columns: 52px minmax(0, 1fr) 44px; gap: 12px; align-items: center; height: 52px; }
+  .slider output { text-align: right; font-weight: 700; }
+  input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; margin: 0; border: 3px solid var(--ink); cursor: pointer; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 32px; background: var(--white); border: 3px solid var(--ink); }
+  input[type="range"]::-moz-range-thumb { width: 10px; height: 28px; border-radius: 0; background: var(--white); border: 3px solid var(--ink); }
+  .score { font-family: "Galmuri14", var(--font); font-size: 48px; line-height: 1; }
+  .wheel-wrap { display: flex; justify-content: center; padding: 8px 0 12px; }
+  #wheel { width: 240px; height: 240px; cursor: crosshair; touch-action: none; image-rendering: pixelated; }
+  .final { margin-top: 12px; padding-top: 12px; border-top: 3px dotted var(--line); }
+  .final-title { display: inline-block; padding: 2px 10px; background: var(--ink); color: var(--yellow); font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+  .final .score { margin: 10px 0 8px; }
+  .round-list { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .round-list span { padding: 0 8px; border: 2px solid var(--ink); background: var(--white); font-size: 12px; font-weight: 700; }
+  .result { min-height: 120px; margin-top: 20px; padding: 16px; background: var(--paper); }
+  .result p + p { margin-top: 6px; }
+  /* 슬라이더는 컬러 써클보다 낮아서, 결과 칸을 늘려 두 방식의 박스 높이를 맞춤 */
+  .result.tall { min-height: 224px; }
+
+  /* ---------- 명도대비 ---------- */
+  .preview { padding: 20px; margin-top: 20px; border: 3px solid var(--ink); }
+  .preview .big { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .ratio { font-family: "Galmuri14", var(--font); font-size: 48px; line-height: 1; margin: 4px 0 16px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { height: 44px; padding: 0 6px; text-align: left; border-bottom: 3px dotted var(--line); }
+  .pass, .fail { display: inline-block; padding: 0 8px; font-weight: 700; font-size: 12px; border: 2px solid var(--ink); }
+  .pass { background: var(--mint); }
+  .fail { background: var(--pink); }
+  .verdict { margin-top: 16px; padding: 12px 14px; background: var(--paper); font-weight: 700; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 40;
+    padding: 10px 18px; background: var(--ink); color: var(--yellow); font-weight: 700; border: 3px solid var(--yellow);
+    opacity: 0; pointer-events: none;
+  }
+  #toast.show { opacity: 1; }
+
+  @media (max-width: 860px) {
+    :root { --gap: 16px; --pad: 18px; }
+    .palette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-2, .detail { grid-template-columns: minmax(0, 1fr); }
+    .home { display: none; }
+    nav { margin-left: 0; }
+    .page-head { height: auto; min-height: 84px; }
+    .page-head p { white-space: normal; }
+    .saved-item { padding-bottom: 20px; }
+    .saved-item .name { width: 100%; }
+    .saved-item .name small { position: static; display: block; margin-top: 4px; }
+    .tones { grid-template-columns: minmax(0, 1fr); }
+    .tone { flex-direction: row; align-items: center; height: 48px; }
+    .drop { height: 240px; }
+    .duel div { min-height: 110px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; }
+    .pixel-row span:nth-child(1) { background: var(--pink); }
+    .pixel-row span:nth-child(2) { background: var(--yellow); }
+    .pixel-row span:nth-child(3) { background: var(--mint); }
+    .pixel-row span:nth-child(4) { background: #4D8DFF; }
+    .pixel-row span:nth-child(5) { background: #B07CFF; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 타이틀 화면 ===== -->
+<section id="title" aria-label="타이틀 화면">
+  <div class="title-wrap">
+    <div class="pixel-row" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    <h1 class="logo">COLORMATE</h1>
+    <div class="menu-box" id="titleMenu" role="menu">
+      <button role="menuitem" data-go="generate"><span class="cursor">▶</span>팔레트 생성</button>
+      <button role="menuitem" data-go="photo"><span class="cursor">▶</span>사진 색상 추출</button>
+      <button role="menuitem" data-go="tone"><span class="cursor">▶</span>톤 단계 생성</button>
+      <button role="menuitem" data-go="trend"><span class="cursor">▶</span>년도별 트렌드 컬러</button>
+      <button role="menuitem" data-go="contrast"><span class="cursor">▶</span>명도대비 검사</button>
+      <button role="menuitem" data-go="game"><span class="cursor">▶</span>색감 훈련 게임</button>
+      <button role="menuitem" data-go="archive"><span class="cursor">▶</span>팔레트 보관함</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 상단 메뉴바 ===== -->
+<header>
+  <div class="bar">
+    <button class="home" data-go="title" aria-label="타이틀 화면으로">COLORMATE</button>
+    <nav aria-label="메뉴">
+      <button data-go="generate">팔레트</button>
+      <button data-go="photo">사진 추출</button>
+      <button data-go="tone">톤 단계</button>
+      <button data-go="trend">트렌드</button>
+      <button data-go="contrast">명도대비</button>
+      <button data-go="game">색감 게임</button>
+      <button data-go="archive">보관함</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ===== 페이지 1: 팔레트 생성 ===== -->
+  <section class="page" id="page-generate">
+    <div class="page-head">
+      <h2>팔레트 생성</h2>
+      <p>규칙을 고르고 다시 생성을 눌러 보세요. 잠근 색은 그대로 두고, 그 색과 어울리는 색으로 나머지를 채워요.</p>
+    </div>
+
+    <div class="box">
+      <div class="box-title">SETTING</div>
+      <div class="setting">
+        <label class="field" for="basePicker">기준색</label>
+        <div class="row">
+          <input type="color" id="basePicker" value="#e07a5f">
+          <input type="text" id="baseHex" value="#E07A5F" maxlength="7" aria-label="기준색 HEX 코드">
+          <label class="toggle"><input type="checkbox" id="fixBase"><span>기준색 고정</span></label>
+        </div>
+        <span class="field">규칙</span>
+        <div class="chips" role="radiogroup" aria-label="배색 규칙">
+          <label><input type="radio" name="rule" value="random" checked><span>랜덤</span></label>
+          <label><input type="radio" name="rule" value="complementary"><span>보색</span></label>
+          <label><input type="radio" name="rule" value="analogous"><span>유사색</span></label>
+          <label><input type="radio" name="rule" value="triadic"><span>삼각</span></label>
+          <label><input type="radio" name="rule" value="split"><span>분할보색</span></label>
+          <label><input type="radio" name="rule" value="mono"><span>단색</span></label>
+        </div>
+        <span class="field">개수</span>
+        <div class="chips" role="radiogroup" aria-label="색 개수">
+          <label><input type="radio" name="count" value="3"><span>3색</span></label>
+          <label><input type="radio" name="count" value="4"><span>4색</span></label>
+          <label><input type="radio" name="count" value="5" checked><span>5색</span></label>
+          <label><input type="radio" name="count" value="6"><span>6색</span></label>
+          <label><input type="radio" name="count" value="7"><span>7색</span></label>
+          <label><input type="radio" name="count" value="8"><span>8색</span></label>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="regenBtn">다시 생성</button>
+        <button class="btn white" id="undoBtn">되돌리기</button>
+        <button class="btn white" id="saveBtn">보관함에 저장</button>
+        <button class="btn white" id="printFixBtn">인쇄용으로 변환</button>
+        <span class="muted" id="modeInfo"></span>
+      </div>
+    </div>
+
+    <div class="palette" id="palette"></div>
+  </section>
+
+  <!-- ===== 페이지: 사진에서 색 추출 ===== -->
+  <section class="page" id="page-photo">
+    <div class="page-head">
+      <h2>사진 색상 추출</h2>
+      <p>사진을 올리면 많이 쓰인 색을 원하는 개수만큼 뽑아 팔레트로 만들어요. 사진은 서버로 보내지 않고 내 기기 안에서만 처리돼요.</p>
+    </div>
+    <div class="grid-2">
+      <div class="box">
+        <div class="box-title">PHOTO</div>
+        <label class="drop" id="dropZone">
+          <input type="file" id="photoInput" accept="image/*">
+          <img id="photoPreview" alt="올린 사진 미리보기" hidden>
+          <span id="dropText">사진을 여기로 끌어다 놓거나<br>눌러서 고르세요</span>
+        </label>
+      </div>
+      <div class="box">
+        <div class="box-title">COLORS</div>
+        <div class="chips" role="radiogroup" aria-label="뽑을 색 개수" style="margin-bottom:12px">
+          <label><input type="radio" name="pcount" value="3"><span>3색</span></label>
+          <label><input type="radio" name="pcount" value="4"><span>4색</span></label>
+          <label><input type="radio" name="pcount" value="5" checked><span>5색</span></label>
+          <label><input type="radio" name="pcount" value="6"><span>6색</span></label>
+          <label><input type="radio" name="pcount" value="7"><span>7색</span></label>
+          <label><input type="radio" name="pcount" value="8"><span>8색</span></label>
+        </div>
+        <div id="photoColors"><p class="empty">아직 사진이 없어요.</p></div>
+        <div class="actions">
+          <button class="btn" id="photoUse" disabled>팔레트 생성로 보내기</button>
+          <button class="btn white" id="photoSave" disabled>보관함에 저장</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 페이지: 톤 단계 생성 ===== -->
+  <section class="page" id="page-tone">
+    <div class="page-head">
+      <h2>톤 단계 생성</h2>
+      <p>색 하나를 밝은 색부터 어두운 색까지 단계별로 펼쳐요. UI 디자인에서 쓰는 50~900 단계 방식이에요.</p>
+    </div>
+    <div class="box">
+      <div class="box-title">SETTING</div>
+      <div class="setting">
+        <label class="field" for="tonePicker">기준색</label>
+        <div class="row">
+          <input type="color" id="tonePicker" value="#e07a5f">
+          <input type="text" id="toneHex" value="#E07A5F" maxlength="7" aria-label="톤 기준색 HEX 코드">
+        </div>
+        <span class="field">단계</span>
+        <div class="chips" role="radiogroup" aria-label="톤 단계 수">
+          <label><input type="radio" name="steps" value="9"><span>9단계</span></label>
+          <label><input type="radio" name="steps" value="10" checked><span>10단계</span></label>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn white" id="toneSave">보관함에 저장</button>
+        <span class="muted">칸을 누르면 HEX가 복사돼요 · '기준' 표시가 입력한 색이에요</span>
+      </div>
+    </div>
+    <div class="box">
+      <div class="box-title">SCALE</div>
+      <div class="tones" id="toneScale"></div>
+    </div>
+  </section>
+
+  <!-- ===== 페이지: 색감 훈련 게임 ===== -->
+  <section class="page" id="page-game">
+    <div class="page-head">
+      <h2>색감 훈련 게임</h2>
+      <p>왼쪽에 나온 색을 슬라이더나 컬러 써클로 똑같이 만들어 보세요. 5문제를 풀면 평균 점수가 나와요.</p>
+    </div>
+    <div class="grid-2">
+      <div class="box duel-box">
+        <div class="box-title">TARGET · YOU</div>
+        <div class="game-stats">
+          <span id="gameRound">ROUND 1/5</span>
+          <span id="gameAvg">평균 -</span>
+          <span id="gameBest">최고 기록 -</span>
+        </div>
+        <div class="duel">
+          <div id="targetChip"><b id="targetLabel">문제</b></div>
+          <div id="mineChip"><b id="mineLabel">내 색</b></div>
+        </div>
+      </div>
+      <div class="box">
+        <div class="box-title">CONTROL</div>
+        <div class="chips" role="radiogroup" aria-label="조작 방식" style="margin-bottom:8px">
+          <label><input type="radio" name="gmode" value="slider" checked><span>슬라이더</span></label>
+          <label><input type="radio" name="gmode" value="wheel"><span>컬러 써클</span></label>
+        </div>
+        <!-- 컬러 써클: 바깥 링 = 색상, 안쪽 네모 = 채도(가로)·밝기(세로) -->
+        <div class="wheel-wrap" id="wheelWrap" hidden>
+          <canvas id="wheel" width="240" height="240" aria-label="컬러 써클: 바깥 링에서 색상, 안쪽 네모에서 채도와 밝기를 고르세요"></canvas>
+        </div>
+        <div class="slider hs-row"><label class="field" for="hSlider">색상</label><input type="range" id="hSlider" min="0" max="359" value="180"><output id="hOut">180</output></div>
+        <div class="slider hs-row"><label class="field" for="sSlider">채도</label><input type="range" id="sSlider" min="0" max="100" value="50"><output id="sOut">50</output></div>
+        <div class="slider hs-row"><label class="field" for="lSlider">밝기</label><input type="range" id="lSlider" min="0" max="100" value="50"><output id="lOut">50</output></div>
+        <div class="actions">
+          <button class="btn" id="checkBtn">확인</button>
+          <button class="btn white" id="nextBtn" disabled>다음 문제</button>
+        </div>
+        <div class="result tall" id="gameResult"><p class="muted">슬라이더나 컬러 써클로 색을 맞춘 뒤 [확인]을 누르세요.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 페이지 2: 보관함 ===== -->
+  <section class="page" id="page-archive">
+    <div class="page-head">
+      <h2>팔레트 보관함</h2>
+      <p>저장한 팔레트를 불러오거나 지우고, 이름 칸을 눌러 이름을 바꿀 수 있어요. 브라우저를 닫아도 남아 있어요.</p>
+    </div>
+    <div class="box" id="saved"></div>
+  </section>
+
+  <!-- ===== 페이지 3: 년도별 트렌드 컬러 ===== -->
+  <section class="page" id="page-trend">
+    <div class="page-head">
+      <h2>년도별 트렌드 컬러</h2>
+      <p>Pantone이 해마다 고르는 '올해의 색'이에요. 년도를 누르면 그 색으로 만든 추천 배색이 나와요.</p>
+    </div>
+    <div class="box" id="trendDetail"></div>
+    <div class="box">
+      <div class="box-title">SELECT YEAR</div>
+      <div class="years" id="years"></div>
+      <p class="muted" style="margin-top:14px">※ HEX 값은 Pantone 공식 색을 화면용으로 옮긴 근사값이에요.</p>
+    </div>
+  </section>
+
+  <!-- ===== 페이지 4: 명도대비 검사 ===== -->
+  <section class="page" id="page-contrast">
+    <div class="page-head">
+      <h2>명도대비 검사</h2>
+      <p>글자색과 배경색의 명도대비를 계산해 웹 접근성 기준(WCAG 2.1) 통과 여부를 알려 줘요.</p>
+    </div>
+    <div class="grid-2">
+      <div class="box">
+        <div class="box-title">COLOR</div>
+        <div class="setting">
+          <label class="field" for="fgPicker">글자색</label>
+          <div class="row">
+            <input type="color" id="fgPicker" value="#ffffff">
+            <input type="text" id="fgHex" value="#FFFFFF" maxlength="7" aria-label="글자색 HEX 코드">
+          </div>
+          <label class="field" for="bgPicker">배경색</label>
+          <div class="row">
+            <input type="color" id="bgPicker" value="#3b82f6">
+            <input type="text" id="bgHex" value="#3B82F6" maxlength="7" aria-label="배경색 HEX 코드">
+            <button class="btn white" id="swapBtn">↔ 바꾸기</button>
+          </div>
+        </div>
+        <div class="preview" id="preview">
+          <p class="big">큰 글씨 미리보기</p>
+          <p>본문 글씨는 이렇게 보여요. The quick brown fox jumps over the lazy dog.</p>
+        </div>
+      </div>
+      <div class="box">
+        <div class="box-title">RESULT</div>
+        <div class="muted">명도대비 비율</div>
+        <div class="ratio" id="ratio">-</div>
+        <table>
+          <tr><th>기준</th><th>일반 글자</th><th>큰 글자</th></tr>
+          <tr><td>AA (권장)</td><td id="aaNormal"></td><td id="aaLarge"></td></tr>
+          <tr><td>AAA (엄격)</td><td id="aaaNormal"></td><td id="aaaLarge"></td></tr>
+        </table>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" role="status"></div>
+
+<script>
+// ===================== 색상 변환 함수 =====================
+function hexToRgb(hex) {
+  hex = hex.replace("#", "");
+  return {
+    r: parseInt(hex.substring(0, 2), 16),
+    g: parseInt(hex.substring(2, 4), 16),
+    b: parseInt(hex.substring(4, 6), 16)
+  };
+}
+
+function rgbToHex(r, g, b) {
+  return "#" + [r, g, b].map(function (v) {
+    return Math.round(v).toString(16).padStart(2, "0");
+  }).join("").toUpperCase();
+}
+
+function hexToHsl(hex) {
+  var c = hexToRgb(hex);
+  var r = c.r / 255, g = c.g / 255, b = c.b / 255;
+  var max = Math.max(r, g, b), min = Math.min(r, g, b);
+  var h = 0, s = 0, l = (max + min) / 2;
+  if (max !== min) {
+    var d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+  }
+  return { h: h, s: s * 100, l: l * 100 };
+}
+
+function hslToHex(h, s, l) {
+  h = ((h % 360) + 360) % 360;   // 360도를 넘거나 음수여도 0~359로 맞춤
+  s = Math.max(0, Math.min(100, s)) / 100;
+  l = Math.max(0, Math.min(100, l)) / 100;
+  var k = function (n) { return (n + h / 30) % 12; };
+  var a = s * Math.min(l, 1 - l);
+  var f = function (n) {
+    return l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  };
+  return rgbToHex(f(0) * 255, f(8) * 255, f(4) * 255);
+}
+
+// 인쇄용 CMYK 값 (모니터 색을 단순 공식으로 바꾼 참고값)
+function hexToCmyk(hex) {
+  var c = hexToRgb(hex);
+  var r = c.r / 255, g = c.g / 255, b = c.b / 255;
+  var k = 1 - Math.max(r, g, b);
+  if (k === 1) return { c: 0, m: 0, y: 0, k: 100 };
+  return {
+    c: Math.round((1 - r - k) / (1 - k) * 100),
+    m: Math.round((1 - g - k) / (1 - k) * 100),
+    y: Math.round((1 - b - k) / (1 - k) * 100),
+    k: Math.round(k * 100)
+  };
+}
+
+// 인쇄 주의: 형광에 가까운(채도와 밝기가 모두 높은) RGB 색은 CMYK 잉크로 표현하기 어려워 탁해지기 쉬움
+function printRisk(hex) {
+  var c = hexToRgb(hex);
+  var max = Math.max(c.r, c.g, c.b) / 255, min = Math.min(c.r, c.g, c.b) / 255;
+  var v = max, s = max === 0 ? 0 : (max - min) / max;     // HSV의 채도(s)와 명도(v)
+  var h = hexToHsl(hex).h;
+  if (s >= 0.75 && v >= 0.85) return true;                         // 쨍한 원색 계열
+  if (h >= 75 && h <= 200 && s >= 0.6 && v >= 0.8) return true;   // 형광 연두~청록은 특히 인쇄가 어려움
+  return false;
+}
+
+// 인쇄 주의 색의 대체 색: 색상(H)은 그대로 두고 채도·명도를 조금씩 낮춰 보면서
+// 인쇄 주의에 걸리지 않는 색 중 원래 색과 가장 가까운(ΔE가 가장 작은) 색을 고름
+function printSafeColor(hex) {
+  var h = hexToHsl(hex).h, best = hex, bestD = Infinity;
+  for (var s = 0; s <= 1.0001; s += 0.02) {
+    for (var v = 0; v <= 1.0001; v += 0.02) {
+      var c = hsvToHsl(s, v), cand = hslToHex(h, c.s, c.l);
+      if (printRisk(cand)) continue;
+      var d = colorDistance(hex, cand);
+      if (d < bestD) { bestD = d; best = cand; }
+    }
+  }
+  return best;
+}
+
+function isValidHex(v) { return /^#[0-9A-Fa-f]{6}$/.test(v); }
+function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+// ===================== 명도대비 계산 (WCAG 공식) =====================
+function luminance(hex) {
+  var c = hexToRgb(hex);
+  var arr = [c.r, c.g, c.b].map(function (v) {
+    v = v / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * arr[0] + 0.7152 * arr[1] + 0.0722 * arr[2];
+}
+
+function contrastRatio(hex1, hex2) {
+  var l1 = luminance(hex1), l2 = luminance(hex2);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+// 배경 위에 올릴 글자색(검정/흰색) 자동 선택
+function textColorOn(hex) {
+  return contrastRatio(hex, "#000000") >= contrastRatio(hex, "#FFFFFF") ? "#1B1B2F" : "#FFFFFF";
+}
+
+// ===================== 공통: 복사 & 알림 =====================
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (ch) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+  });
+}
+
+function showToast(msg) {
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t.timer);
+  t.timer = setTimeout(function () { t.classList.remove("show"); }, 1500);
+}
+
+function copyText(text) {
+  // 파일로 직접 열었을 때 clipboard API가 막히는 경우를 대비한 예비 방법
+  var fallback = function () {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    showToast(text + " 복사 완료!");
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(function () { showToast(text + " 복사 완료!"); }, fallback);
+  } else {
+    fallback();
+  }
+}
+
+// 작은 색 띠 (보관함, 트렌드 추천에서 사용)
+function miniStrip(colors) {
+  return '<div class="mini">' + colors.map(function (c) {
+    return '<button data-copy="' + esc(c) + '" title="' + esc(c) + ' 복사" style="background:' + esc(c) + ';color:' + textColorOn(c) + '">' + esc(c) + '</button>';
+  }).join("") + "</div>";
+}
+
+// data-copy 속성이 있는 버튼은 눌렀을 때 그 값을 복사
+document.addEventListener("click", function (e) {
+  var el = e.target.closest("[data-copy]");
+  if (el) copyText(el.dataset.copy);
+});
+
+// ===================== 화면 전환 (타이틀 + 메뉴바) =====================
+var PAGES = ["generate", "photo", "tone", "trend", "contrast", "game", "archive"];
+
+function go(name) {
+  var isTitle = PAGES.indexOf(name) < 0;
+  document.getElementById("title").classList.toggle("active", isTitle);
+  PAGES.forEach(function (p) {
+    document.getElementById("page-" + p).classList.toggle("active", p === name);
+  });
+  document.querySelectorAll("nav button").forEach(function (b) {
+    if (b.dataset.go === name) {
+      b.setAttribute("aria-current", "page");
+      b.scrollIntoView({ block: "nearest", inline: "nearest" });   // 휴대폰에서 메뉴가 가려지지 않게
+    } else {
+      b.removeAttribute("aria-current");
+    }
+  });
+  var hash = isTitle ? "#title" : "#" + name;
+  // 주소 끝(#이름)에 지금 페이지를 기록. 다른 사이트 안에 끼워 넣어 열면(iframe) 막힐 수 있어서 실패해도 넘어감
+  if (location.hash !== hash) {
+    try { history.replaceState(null, "", hash); } catch (e) { /* 주소를 못 바꿔도 화면 전환은 그대로 진행 */ }
+  }
+  if (name === "archive") renderSaved();
+  window.scrollTo(0, 0);
+  if (isTitle) selectMenu(menuIndex);
+}
+
+document.querySelectorAll("[data-go]").forEach(function (b) {
+  b.addEventListener("click", function () { go(b.dataset.go); });
+});
+window.addEventListener("hashchange", function () { go(location.hash.slice(1)); });
+
+// 타이틀 메뉴: 게임처럼 방향키로 고르고 Enter로 들어가기
+var menuButtons = Array.prototype.slice.call(document.querySelectorAll("#titleMenu button"));
+var menuIndex = 0;
+
+function selectMenu(i) {
+  menuIndex = (i + menuButtons.length) % menuButtons.length;
+  menuButtons.forEach(function (b, j) { b.classList.toggle("sel", j === menuIndex); });
+}
+menuButtons.forEach(function (b, i) {
+  b.addEventListener("mouseenter", function () { selectMenu(i); });
+  b.addEventListener("focus", function () { selectMenu(i); });
+});
+
+// ===================== 페이지 1: 팔레트 생성 =====================
+var RULE_NAMES = { complementary: "보색", analogous: "유사색", triadic: "삼각", split: "분할보색", mono: "단색" };
+var RULE_KEYS = Object.keys(RULE_NAMES);
+
+// 규칙마다 기준색에서 몇 도 떨어진 색상(Hue)을 쓸지 정함
+// vary가 true면 각도·밝기·채도를 범위 안에서 흔들어서, 같은 기준색으로도 다른 조합이 나오게 함
+function buildPalette(base, rule, count, vary) {
+  var c = hexToHsl(base);
+  var h = c.h, s = c.s, l = c.l;
+  var r = function (def, min, max) { return vary ? min + Math.random() * (max - min) : def; };
+
+  // 1) 규칙에 따른 색상 각도 목록 (0은 기준색)
+  var offsets;
+  if (rule === "complementary") offsets = [0, r(180, 165, 195)];
+  else if (rule === "triadic") { var t = r(120, 108, 132); offsets = [0, t, -t]; }
+  else if (rule === "split") { var sp = r(150, 132, 168); offsets = [0, sp, -sp]; }
+  else if (rule === "mono") offsets = [0];
+  else {
+    // 유사색: 개수만큼 기준색 양옆으로 일정 간격씩 펼침
+    var step = r(20, 12, 32);
+    offsets = [0];
+    for (var i = 1; offsets.length < count; i++) {
+      offsets.push(step * i);
+      if (offsets.length < count) offsets.push(-step * i);
+    }
+  }
+
+  // 2) 각 색상마다 [기준 밝기, 밝게, 어둡게, 더 밝게, 더 어둡게, ...] 순서로 후보를 만듦 (8색 단색도 채울 수 있게 8단계)
+  //    밝게/어둡게는 고정값을 더하면 흰색/검정으로 뭉개져서 남은 범위의 비율로 계산
+  var levels = [
+    function (x) { return x; },
+    function (x) { return x + (100 - x) * r(0.5, 0.35, 0.65); },
+    function (x) { return x * r(0.6, 0.45, 0.75); },
+    function (x) { return x + (100 - x) * r(0.8, 0.72, 0.88); },
+    function (x) { return x * r(0.35, 0.25, 0.42); },
+    function (x) { return x + (100 - x) * r(0.25, 0.18, 0.3); },
+    function (x) { return x * r(0.8, 0.76, 0.86); },
+    function (x) { return x + (100 - x) * r(0.92, 0.9, 0.95); }
+  ];
+  var groups = offsets.map(function () { return []; });
+  var used = {};
+  var total = 0;
+  for (var lv = 0; lv < levels.length && total < count; lv++) {
+    for (var g = 0; g < offsets.length && total < count; g++) {
+      var hex;
+      if (lv === 0 && g === 0) hex = base.toUpperCase();
+      else {
+        var sat = lv === 0 ? s : s * r(0.85, 0.65, 1.1);   // 밝기를 바꾼 색은 채도도 살짝 조절
+        hex = hslToHex(h + offsets[g], sat, levels[lv](l));
+      }
+      if (used[hex]) continue;            // 똑같은 색이 두 번 나오지 않게
+      used[hex] = true;
+      groups[g].push({ hex: hex, l: hexToHsl(hex).l });
+      total++;
+    }
+  }
+
+  // 3) 같은 색상끼리 모아서 어두운 색 → 밝은 색 순서로 정렬
+  var out = [];
+  groups.forEach(function (grp) {
+    grp.sort(function (a, b) { return a.l - b.l; });
+    grp.forEach(function (x) { out.push(x.hex); });
+  });
+  while (out.length < count) out.push(base.toUpperCase());   // 무채색처럼 후보가 모자랄 때 대비
+  return out;
+}
+
+var palette = [];   // 지금 보이는 색들
+var locks = [];     // 칸별 잠금 상태
+var lastRule = "complementary";   // 실제로 쓴 규칙 (랜덤일 때 무엇이 뽑혔는지 기억)
+
+function currentCount() {
+  return Number(document.querySelector('input[name="count"]:checked').value);
+}
+
+// 규칙 '랜덤'이면 새로 뽑을 때마다 규칙도 무작위로 고름
+function ruleToUse(newPick) {
+  var chosen = document.querySelector('input[name="rule"]:checked').value;
+  if (chosen !== "random") lastRule = chosen;
+  else if (newPick) lastRule = pick(RULE_KEYS);
+  return lastRule;
+}
+
+// 기준색으로 새 팔레트를 만들고, 잠기지 않은 칸만 채움
+function generate(vary) {
+  var count = currentCount();
+  var base = document.getElementById("baseHex").value.toUpperCase();
+  // 개수가 바뀌면 잠금 상태도 개수에 맞춤
+  locks = locks.slice(0, count);
+  while (locks.length < count) locks.push(false);
+  var lockedColors = palette.filter(function (c, i) { return locks[i]; });
+  // 잠근 색과 똑같은 색은 빼고 남은 후보를 빈칸에 차례로 넣음
+  var fresh = buildPalette(base, ruleToUse(vary), count, vary);
+  var candidates = fresh.filter(function (c) { return lockedColors.indexOf(c) < 0; });
+  var k = 0;
+  palette = fresh.map(function (c, i) {
+    if (locks[i] && palette[i]) return palette[i];
+    return candidates[k++] || c;
+  });
+  renderPalette();
+}
+
+// 다시 생성: 기준색을 어떻게 정할지 결정한 뒤 generate
+//  1) 기준색 고정 → 지금 기준색 그대로, 조합만 바꿈
+//  2) 잠근 색이 있음 → 잠근 색 중 하나를 기준색으로 삼아 어울리는 색을 고름
+//  3) 둘 다 아님 → 기준색도 랜덤
+function regenerate() {
+  if (locks.length && locks.every(Boolean)) { showToast("모든 색이 잠겨 있어요"); return; }
+  pushHistory();
+  var fixed = document.getElementById("fixBase").checked;
+  var lockedColors = palette.filter(function (c, i) { return locks[i]; });
+  if (!fixed) {
+    var base = lockedColors.length ? pick(lockedColors) : randomColor();
+    setColor("basePicker", "baseHex", base);
+  }
+  generate(true);
+}
+
+function randomColor() {
+  return hslToHex(Math.random() * 360, 45 + Math.random() * 45, 38 + Math.random() * 30);
+}
+
+function updateModeInfo() {
+  var fixed = document.getElementById("fixBase").checked;
+  var lockCount = locks.filter(Boolean).length;
+  var isRandom = document.querySelector('input[name="rule"]:checked').value === "random";
+  var text = (isRandom ? "이번 규칙: " + RULE_NAMES[lastRule] + " · " : "");
+  if (fixed) text += "기준색은 그대로 두고 조합만 바꿔요";
+  else if (lockCount) text += "잠근 색 " + lockCount + "개를 기준으로 어울리는 색을 골라요";
+  else text += "기준색과 조합을 모두 새로 뽑아요";
+  document.getElementById("modeInfo").textContent = text;
+}
+
+// 도트 자물쇠 아이콘 (10x10 칸)
+var LOCK_SVG = '<svg width="18" height="18" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 1h4v1H3zM2 2h1v2H2zM7 2h1v2H7zM1 4h8v5H1z"/></svg>';
+var UNLOCK_SVG = '<svg width="18" height="18" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 1h4v1H3zM2 2h1v2H2zM1 4h8v5H1z"/></svg>';
+
+function renderPalette() {
+  var box = document.getElementById("palette");
+  // 한 줄에 놓을 칸 수: 5색까지는 한 줄, 6색은 3칸씩, 7~8색은 4칸씩 두 줄
+  box.style.setProperty("--cols", palette.length <= 5 ? palette.length : (palette.length === 6 ? 3 : 4));
+  box.innerHTML = palette.map(function (hex, i) {
+    var rgb = hexToRgb(hex), hsl = hexToHsl(hex), cmyk = hexToCmyk(hex);
+    var rgbText = "rgb(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ")";
+    var hslText = "hsl(" + Math.round(hsl.h) + ", " + Math.round(hsl.s) + "%, " + Math.round(hsl.l) + "%)";
+    var cmykText = "C" + cmyk.c + " M" + cmyk.m + " Y" + cmyk.y + " K" + cmyk.k;
+    var risk = printRisk(hex);
+    return '<div class="box card' + (locks[i] ? " locked" : "") + '">' +
+      '<div class="chip-wrap">' +
+        '<button class="chip" data-copy="' + hex + '" style="background:' + hex + '" aria-label="' + hex + ' 복사"></button>' +
+        (risk ? '<span class="warn-tag" tabindex="0">인쇄 주의</span><span class="warn-tip">해당 색상은 CMYK 잉크로 똑같이 내기 어려워 인쇄하면 탁해질 수 있어요.</span>' : "") +
+        '<button class="lock-btn" data-lock="' + i + '" aria-pressed="' + locks[i] + '" aria-label="' + (i + 1) + '번 색 ' + (locks[i] ? "잠금 해제" : "잠그기") + '">' + (locks[i] ? LOCK_SVG : UNLOCK_SVG) + '</button>' +
+      '</div>' +
+      '<div class="codes">' +
+        '<button data-copy="' + hex + '"><b>HEX</b><span class="hex">' + hex + '</span></button>' +
+        '<button data-copy="' + rgbText + '"><b>RGB</b>' + rgb.r + "," + rgb.g + "," + rgb.b + '</button>' +
+        '<button data-copy="' + hslText + '"><b>HSL</b>' + Math.round(hsl.h) + "," + Math.round(hsl.s) + "," + Math.round(hsl.l) + '</button>' +
+        '<button data-copy="' + cmykText + '"><b>CMYK</b>' + cmyk.c + "," + cmyk.m + "," + cmyk.y + "," + cmyk.k + '</button>' +
+        '<button data-tone="' + hex + '"><b>TONE</b>톤 단계 ▶</button>' +
+      '</div>' +
+    "</div>";
+  }).join("");
+
+  document.querySelectorAll("[data-lock]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var i = Number(b.dataset.lock);
+      locks[i] = !locks[i];
+      renderPalette();
+    });
+  });
+
+  // 잠그지 않은 인쇄 주의 색이 있을 때만 [인쇄용 색으로 바꾸기]를 누를 수 있음
+  document.getElementById("printFixBtn").disabled = !palette.some(function (hex, i) { return !locks[i] && printRisk(hex); });
+  updateModeInfo();
+}
+
+// ---------- 되돌리기: 바뀌기 전 팔레트를 차곡차곡 쌓아 두고 하나씩 꺼냄 ----------
+var undoStack = [];
+
+function snapshot() {
+  return {
+    palette: palette.slice(), locks: locks.slice(),
+    base: document.getElementById("baseHex").value,
+    count: currentCount(),
+    rule: document.querySelector('input[name="rule"]:checked').value,
+    lastRule: lastRule
+  };
+}
+
+function pushHistory() {
+  if (!palette.length) return;
+  undoStack.push(snapshot());
+  if (undoStack.length > 30) undoStack.shift();   // 최근 30개까지만 기억
+  updateUndo();
+}
+
+function undo() {
+  if (!undoStack.length) { showToast("되돌릴 팔레트가 없어요"); return; }
+  var st = undoStack.pop();
+  palette = st.palette;
+  locks = st.locks;
+  lastRule = st.lastRule;
+  setColor("basePicker", "baseHex", st.base);
+  document.querySelector('input[name="count"][value="' + st.count + '"]').checked = true;
+  document.querySelector('input[name="rule"][value="' + st.rule + '"]').checked = true;
+  renderPalette();
+  updateUndo();
+  showToast("이전 팔레트로 돌아왔어요");
+}
+
+function updateUndo() {
+  var btn = document.getElementById("undoBtn");
+  btn.disabled = undoStack.length === 0;
+}
+
+document.getElementById("undoBtn").onclick = undo;
+
+// 인쇄 주의 색을 비슷하지만 인쇄해도 괜찮은 색으로 바꿈 (잠근 색은 그대로, Z로 되돌릴 수 있음)
+document.getElementById("printFixBtn").onclick = function () {
+  var changed = 0;
+  pushHistory();
+  palette = palette.map(function (hex, i) {
+    if (locks[i] || !printRisk(hex)) return hex;
+    changed++;
+    return printSafeColor(hex);
+  });
+  renderPalette();
+  showToast(changed + "개 색을 인쇄용 색으로 바꿨어요");
+};
+
+document.querySelectorAll('input[name="rule"]').forEach(function (r) {
+  r.addEventListener("change", function () { pushHistory(); generate(r.value === "random"); });
+});
+document.querySelectorAll('input[name="count"]').forEach(function (r) {
+  r.addEventListener("change", function () { pushHistory(); generate(false); });
+});
+document.getElementById("fixBase").addEventListener("change", updateModeInfo);
+document.getElementById("regenBtn").onclick = regenerate;
+document.getElementById("saveBtn").onclick = function () {
+  savePalette(palette.slice(), lastRule);
+};
+
+// 키보드: 타이틀에서는 ↑↓ Enter, 팔레트 생성에서는 스페이스바로 다시 생성, Z로 되돌리기
+document.addEventListener("keydown", function (e) {
+  if (e.target.tagName === "INPUT" && e.target.type === "text") return;   // 글자 입력 중에는 단축키 끔
+  if (document.getElementById("title").classList.contains("active")) {
+    if (e.key === "ArrowDown") { e.preventDefault(); selectMenu(menuIndex + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); selectMenu(menuIndex - 1); }
+    else if (e.key === "Enter") { e.preventDefault(); menuButtons[menuIndex].click(); }
+    return;
+  }
+  if (document.getElementById("page-game").classList.contains("active") && e.key === "Enter" && e.target.tagName !== "BUTTON") {
+    e.preventDefault();
+    if (game.checked) nextRound(); else checkAnswer();
+    return;
+  }
+  if (!document.getElementById("page-generate").classList.contains("active")) return;
+  if (e.code === "Space") {
+    e.preventDefault();          // 화면이 스크롤되거나 버튼이 눌리지 않게 막음
+    regenerate();
+  } else if (e.code === "KeyZ" && !e.altKey && !e.shiftKey) {
+    e.preventDefault();          // Z 또는 Ctrl+Z 로 되돌리기
+    undo();
+  }
+});
+
+// 다른 화면에서 만든 색들을 팔레트 생성 화면으로 보냄 (되돌리기로 이전 팔레트에 돌아갈 수 있음)
+function sendToGenerator(colors, rule) {
+  pushHistory();
+  palette = colors.slice(0, 8);
+  while (palette.length < 3) palette.push(palette[palette.length - 1]);
+  locks = palette.map(function () { return false; });
+  document.querySelector('input[name="count"][value="' + palette.length + '"]').checked = true;
+  if (RULE_NAMES[rule]) {
+    lastRule = rule;
+    document.querySelector('input[name="rule"][value="' + rule + '"]').checked = true;
+  }
+  setColor("basePicker", "baseHex", palette[0]);
+  renderPalette();
+  go("generate");
+}
+
+// ===================== 사진에서 색 추출 =====================
+// 사진을 작게 줄인 뒤 픽셀들을 k-평균(k-means) 방식으로 5개 무리로 나누고, 무리마다 평균색을 대표색으로 씀
+function extractColors(img, k) {
+  var size = 120;                                   // 계산이 빠르도록 긴 변 120px로 줄임
+  var scale = Math.min(1, size / Math.max(img.naturalWidth, img.naturalHeight));
+  var w = Math.max(1, Math.round(img.naturalWidth * scale));
+  var h = Math.max(1, Math.round(img.naturalHeight * scale));
+  var canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  var ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0, w, h);
+  var data = ctx.getImageData(0, 0, w, h).data;
+
+  var pixels = [];
+  for (var i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue;                // 투명한 부분은 건너뜀
+    pixels.push([data[i], data[i + 1], data[i + 2]]);
+  }
+  if (!pixels.length) return [];
+
+  // 시작점: 밝기 순으로 줄 세운 뒤 고르게 k개를 뽑음 (매번 같은 결과가 나오게)
+  var bright = function (p) { return p[0] * 0.299 + p[1] * 0.587 + p[2] * 0.114; };
+  var sorted = pixels.slice().sort(function (a, b) { return bright(a) - bright(b); });
+  var centers = [];
+  for (var c = 0; c < k; c++) centers.push(sorted[Math.floor((c + 0.5) / k * sorted.length)].slice());
+
+  var groups;
+  for (var iter = 0; iter < 12; iter++) {
+    groups = centers.map(function () { return { sum: [0, 0, 0], n: 0 }; });
+    pixels.forEach(function (p) {
+      var best = 0, bestD = Infinity;
+      centers.forEach(function (ct, j) {
+        var d = (p[0] - ct[0]) * (p[0] - ct[0]) + (p[1] - ct[1]) * (p[1] - ct[1]) + (p[2] - ct[2]) * (p[2] - ct[2]);
+        if (d < bestD) { bestD = d; best = j; }
+      });
+      var g = groups[best];
+      g.sum[0] += p[0]; g.sum[1] += p[1]; g.sum[2] += p[2]; g.n++;
+    });
+    centers = groups.map(function (g, j) {
+      return g.n ? [g.sum[0] / g.n, g.sum[1] / g.n, g.sum[2] / g.n] : centers[j];
+    });
+  }
+
+  // 많이 쓰인 색부터 정렬
+  return groups.map(function (g, j) {
+    return { hex: rgbToHex(centers[j][0], centers[j][1], centers[j][2]), pct: g.n / pixels.length * 100 };
+  }).filter(function (x) { return x.pct > 0; })
+    .sort(function (a, b) { return b.pct - a.pct; });
+}
+
+var photoColors = [];
+
+function loadPhoto(file) {
+  if (!file || file.type.indexOf("image/") !== 0) { showToast("이미지 파일만 올릴 수 있어요"); return; }
+  var img = document.getElementById("photoPreview");
+  img.onload = renderPhotoColors;
+  if (img.src) URL.revokeObjectURL(img.src);
+  img.src = URL.createObjectURL(file);
+  img.hidden = false;
+  document.getElementById("dropText").hidden = true;
+}
+
+// 고른 개수만큼 색을 뽑아 목록으로 보여 줌 (개수를 바꾸면 같은 사진으로 다시 뽑음)
+function renderPhotoColors() {
+    var img = document.getElementById("photoPreview");
+    var k = Number(document.querySelector('input[name="pcount"]:checked').value);
+    var result = extractColors(img, k);
+    photoColors = result.map(function (x) { return x.hex; });
+    document.getElementById("photoColors").innerHTML = result.map(function (x) {
+      return '<button class="prow" data-copy="' + x.hex + '" title="' + x.hex + ' 복사">' +
+        '<i style="background:' + x.hex + '"></i>' +
+        '<span><b>' + x.hex + '</b><span class="pbar" style="width:' + Math.max(2, x.pct) + '%"></span></span>' +
+        '<span class="pct">' + Math.round(x.pct) + '%</span>' +
+      "</button>";
+    }).join("");
+    document.getElementById("photoUse").disabled = false;
+    document.getElementById("photoSave").disabled = false;
+}
+
+document.querySelectorAll('input[name="pcount"]').forEach(function (r) {
+  r.addEventListener("change", function () {
+    if (!document.getElementById("photoPreview").hidden) renderPhotoColors();
+  });
+});
+
+document.getElementById("photoInput").addEventListener("change", function () { loadPhoto(this.files[0]); });
+var dropZone = document.getElementById("dropZone");
+dropZone.addEventListener("dragover", function (e) { e.preventDefault(); dropZone.classList.add("over"); });
+dropZone.addEventListener("dragleave", function () { dropZone.classList.remove("over"); });
+dropZone.addEventListener("drop", function (e) {
+  e.preventDefault();
+  dropZone.classList.remove("over");
+  loadPhoto(e.dataTransfer.files[0]);
+});
+document.getElementById("photoUse").onclick = function () {
+  sendToGenerator(photoColors, null);
+  showToast("사진 팔레트를 가져왔어요!");
+};
+document.getElementById("photoSave").onclick = function () { savePalette(photoColors, "photo", "사진 추출"); };
+
+// ===================== 톤 단계 생성 =====================
+// 밝기(L)를 96%에서 12%까지 고르게 나누고, 입력한 색과 밝기가 가장 가까운 칸에는 입력한 색을 그대로 넣음
+function buildTones(base, n) {
+  var c = hexToHsl(base);
+  var names = n === 10 ? [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] : [100, 200, 300, 400, 500, 600, 700, 800, 900];
+  var tones = [];
+  var closest = 0, closestD = Infinity;
+  for (var i = 0; i < n; i++) {
+    var L = 96 - (96 - 12) * i / (n - 1);
+    var d = Math.abs(L - c.l);
+    if (d < closestD) { closestD = d; closest = i; }
+    // 아주 밝거나 어두운 칸은 채도를 살짝 낮춰서 탁하지 않게
+    var sat = c.s * (L > 85 || L < 20 ? 0.8 : 1);
+    tones.push({ name: names[i], hex: hslToHex(c.h, sat, L), base: false });
+  }
+  tones[closest] = { name: names[closest], hex: base.toUpperCase(), base: true };
+  return tones;
+}
+
+var toneColors = [];
+
+function renderTones() {
+  var base = document.getElementById("toneHex").value.toUpperCase();
+  var n = Number(document.querySelector('input[name="steps"]:checked').value);
+  var tones = buildTones(base, n);
+  toneColors = tones.map(function (t) { return t.hex; });
+  var box = document.getElementById("toneScale");
+  box.style.setProperty("--n", n);
+  box.innerHTML = tones.map(function (t) {
+    return '<button class="tone" data-copy="' + t.hex + '" style="background:' + t.hex + ';color:' + textColorOn(t.hex) + '" aria-label="' + t.name + ' ' + t.hex + ' 복사">' +
+      '<b>' + t.name + '</b>' +
+      (t.base ? '<span class="base-tag">기준</span>' : "") +
+      '<span>' + t.hex + '</span>' +
+    "</button>";
+  }).join("");
+}
+
+linkInputs("tonePicker", "toneHex", renderTones);
+document.querySelectorAll('input[name="steps"]').forEach(function (r) { r.addEventListener("change", renderTones); });
+document.getElementById("toneSave").onclick = function () {
+  var toneBase = document.getElementById("toneHex").value.toUpperCase();
+  savePalette(toneColors, "tone", "톤 단계 " + toneBase, toneBase);
+};
+
+// 팔레트 카드의 [톤 단계 ▶]를 누르면 그 색으로 톤 단계 화면을 엶
+document.addEventListener("click", function (e) {
+  var el = e.target.closest("[data-tone]");
+  if (!el) return;
+  setColor("tonePicker", "toneHex", el.dataset.tone);
+  renderTones();
+  go("tone");
+});
+
+// ===================== 색감 훈련 게임 =====================
+// 두 색이 사람 눈에 얼마나 달라 보이는지는 Lab 색공간에서의 거리(색차, ΔE)로 계산함
+function hexToLab(hex) {
+  var c = hexToRgb(hex);
+  var lin = [c.r, c.g, c.b].map(function (v) {
+    v = v / 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  var x = (lin[0] * 0.4124 + lin[1] * 0.3576 + lin[2] * 0.1805) / 0.95047;
+  var y = (lin[0] * 0.2126 + lin[1] * 0.7152 + lin[2] * 0.0722) / 1.0;
+  var z = (lin[0] * 0.0193 + lin[1] * 0.1192 + lin[2] * 0.9505) / 1.08883;
+  var f = function (t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; };
+  return { L: 116 * f(y) - 16, a: 500 * (f(x) - f(y)), b: 200 * (f(y) - f(z)) };
+}
+
+function colorDistance(hex1, hex2) {
+  var p = hexToLab(hex1), q = hexToLab(hex2);
+  return Math.sqrt((p.L - q.L) * (p.L - q.L) + (p.a - q.a) * (p.a - q.a) + (p.b - q.b) * (p.b - q.b));
+}
+
+var ROUNDS = 5;
+var game = { round: 1, scores: [], target: null, checked: false };
+
+function sliderHex() {
+  return hslToHex(Number(hSlider.value), Number(sSlider.value), Number(lSlider.value));
+}
+
+var hSlider = document.getElementById("hSlider");
+var sSlider = document.getElementById("sSlider");
+var lSlider = document.getElementById("lSlider");
+
+// 슬라이더 막대에 지금 값으로 바뀌는 색 그라데이션을 칠해서 어느 쪽으로 움직일지 보이게 함
+function paintSliders() {
+  var h = Number(hSlider.value), s = Number(sSlider.value), l = Number(lSlider.value);
+  var hues = [0, 60, 120, 180, 240, 300, 360].map(function (x) { return hslToHex(x, s, l); });
+  hSlider.style.background = "linear-gradient(to right," + hues.join(",") + ")";
+  sSlider.style.background = "linear-gradient(to right," + hslToHex(h, 0, l) + "," + hslToHex(h, 100, l) + ")";
+  lSlider.style.background = "linear-gradient(to right,#000000," + hslToHex(h, s, 50) + ",#FFFFFF)";
+  document.getElementById("hOut").textContent = h;
+  document.getElementById("sOut").textContent = s;
+  document.getElementById("lOut").textContent = l;
+  document.getElementById("mineChip").style.background = sliderHex();
+  drawWheel();
+}
+
+[hSlider, sSlider, lSlider].forEach(function (el) { el.addEventListener("input", paintSliders); });
+
+// ---------- 컬러 써클 ----------
+// 바깥 링 = 색상, 안쪽 네모 = 채도(가로)·밝기(세로) (포토샵 색상 피커 방식)
+var wheel = document.getElementById("wheel");
+var wctx = wheel.getContext("2d");
+var WS = wheel.width, WC = WS / 2, RING_OUT = WC - 4, RING_IN = WC - 24;
+var SQ = Math.floor((RING_IN - 8) * Math.SQRT2 / 4) * 4, SQ0 = WC - SQ / 2;
+var ringImg = null, sqHue = null, sqImg = null;
+var hsv = { s: 0, v: 0 };   // 네모 안 위치 (0~1). 슬라이더는 HSL 정수라 따로 들고 있음
+var dragPart = null;
+
+function hsvToHsl(s, v) {
+  var l = v * (1 - s / 2);
+  var sl = (l === 0 || l === 1) ? 0 : (v - l) / Math.min(l, 1 - l);
+  return { s: sl * 100, l: l * 100 };
+}
+
+function hslToHsv(s, l) {
+  s /= 100; l /= 100;
+  var v = l + s * Math.min(l, 1 - l);
+  return { s: v === 0 ? 0 : 2 * (1 - l / v), v: v };
+}
+
+// 링은 한 번만, 네모는 색상이 바뀔 때만 다시 칠함 (4px 칸 단위로 칠해서 도트 느낌)
+function drawWheel() {
+  if (document.getElementById("wheelWrap").hidden) return;
+  var x, y, h = Number(hSlider.value);
+  if (!ringImg) {
+    wctx.clearRect(0, 0, WS, WS);
+    for (y = 0; y < WS; y += 4) {
+      for (x = 0; x < WS; x += 4) {
+        var dx = x + 2 - WC, dy = y + 2 - WC, d = Math.sqrt(dx * dx + dy * dy);
+        if (d > RING_OUT || d < RING_IN) continue;
+        wctx.fillStyle = hslToHex((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, 100, 50);
+        wctx.fillRect(x, y, 4, 4);
+      }
+    }
+    ringImg = wctx.getImageData(0, 0, WS, WS);
+  }
+  if (sqHue !== h) {
+    wctx.putImageData(ringImg, 0, 0);
+    for (y = 0; y < SQ; y += 4) {
+      for (x = 0; x < SQ; x += 4) {
+        var c = hsvToHsl((x + 2) / SQ, 1 - (y + 2) / SQ);
+        wctx.fillStyle = hslToHex(h, c.s, c.l);
+        wctx.fillRect(SQ0 + x, SQ0 + y, 4, 4);
+      }
+    }
+    sqImg = wctx.getImageData(0, 0, WS, WS);
+    sqHue = h;
+  } else {
+    wctx.putImageData(sqImg, 0, 0);
+  }
+  // 링 위 색상 표시(동그라미)와 네모 안 위치 표시(네모)
+  var ang = h * Math.PI / 180, rm = (RING_OUT + RING_IN) / 2;
+  marker(WC + Math.cos(ang) * rm, WC + Math.sin(ang) * rm, true);
+  marker(SQ0 + hsv.s * SQ, SQ0 + (1 - hsv.v) * SQ, false);
+}
+
+function marker(mx, my, round) {
+  [["#1B1B2F", 3, 7], ["#FFFFFF", 1.5, 5.5]].forEach(function (st) {
+    wctx.strokeStyle = st[0];
+    wctx.lineWidth = st[1];
+    if (round) { wctx.beginPath(); wctx.arc(mx, my, st[2] + 1, 0, Math.PI * 2); wctx.stroke(); }
+    else wctx.strokeRect(mx - st[2], my - st[2], st[2] * 2, st[2] * 2);
+  });
+}
+
+function pickFromWheel(e, start) {
+  var rect = wheel.getBoundingClientRect();
+  var x = (e.clientX - rect.left) * WS / rect.width;
+  var y = (e.clientY - rect.top) * WS / rect.height;
+  var dx = x - WC, dy = y - WC;
+  if (start) {
+    var d = Math.sqrt(dx * dx + dy * dy);
+    var inSq = x >= SQ0 - 6 && x <= SQ0 + SQ + 6 && y >= SQ0 - 6 && y <= SQ0 + SQ + 6;
+    dragPart = inSq ? "sq" : d >= RING_IN - 8 && d <= RING_OUT + 6 ? "ring" : null;
+  }
+  if (dragPart === "ring") {
+    hSlider.value = Math.round((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360);
+  } else if (dragPart === "sq") {
+    hsv.s = Math.min(1, Math.max(0, (x - SQ0) / SQ));
+    hsv.v = Math.min(1, Math.max(0, 1 - (y - SQ0) / SQ));
+  } else return;
+  var c = hsvToHsl(hsv.s, hsv.v);
+  sSlider.value = Math.round(c.s);
+  lSlider.value = Math.round(c.l);
+  paintSliders();
+}
+
+function syncHsvFromSliders() {
+  hsv = hslToHsv(Number(sSlider.value), Number(lSlider.value));
+}
+
+wheel.addEventListener("pointerdown", function (e) { wheel.setPointerCapture(e.pointerId); pickFromWheel(e, true); });
+wheel.addEventListener("pointermove", function (e) { if (e.buttons && dragPart) pickFromWheel(e, false); });
+wheel.addEventListener("pointerup", function () { dragPart = null; });
+
+// 조작 방식 바꾸기: 컬러 써클이면 슬라이더 대신 링+네모를 보여 줌
+document.querySelectorAll('input[name="gmode"]').forEach(function (r) {
+  r.addEventListener("change", function () {
+    var isWheel = r.value === "wheel";
+    document.getElementById("wheelWrap").hidden = !isWheel;
+    document.getElementById("gameResult").classList.toggle("tall", !isWheel);
+    document.querySelectorAll(".hs-row").forEach(function (row) { row.hidden = isWheel; });
+    syncHsvFromSliders();
+    sqHue = null;
+    drawWheel();
+  });
+});
+
+function loadBest() {
+  try { return Number(localStorage.getItem("colormate-game-best")) || 0; } catch (e) { return 0; }
+}
+
+function updateGameStats() {
+  var avg = game.scores.length ? game.scores.reduce(function (a, b) { return a + b; }, 0) / game.scores.length : null;
+  document.getElementById("gameRound").textContent = "ROUND " + Math.min(game.round, ROUNDS) + "/" + ROUNDS;
+  document.getElementById("gameAvg").textContent = "평균 " + (avg === null ? "-" : Math.round(avg) + "점");
+  var best = loadBest();
+  document.getElementById("gameBest").textContent = "최고 기록 " + (best ? best + "점" : "-");
+}
+
+function newTarget() {
+  // 너무 어둡거나 밝거나 회색이면 맞추기 어려워서 적당한 범위에서 냄
+  game.target = hslToHex(Math.random() * 360, 25 + Math.random() * 65, 25 + Math.random() * 55);
+  game.checked = false;
+  document.getElementById("targetChip").style.background = game.target;
+  document.getElementById("targetLabel").textContent = "문제";
+  document.getElementById("mineLabel").textContent = "내 색";
+  document.getElementById("checkBtn").disabled = false;
+  document.getElementById("nextBtn").disabled = true;
+  document.getElementById("gameResult").innerHTML = '<p class="muted">슬라이더나 컬러 써클로 색을 맞춘 뒤 [확인]을 누르세요.</p>';
+  updateGameStats();
+}
+
+// 정답과 비교해서 어느 쪽으로 얼마나 고쳐야 했는지 알려 줌
+function gameHint(target, mine) {
+  var t = hexToHsl(target), m = hexToHsl(mine);
+  var tips = [];
+  var dh = ((t.h - m.h + 540) % 360) - 180;          // -180~180, 가까운 쪽 방향
+  if (t.s > 8 && Math.abs(dh) >= 8) tips.push("색상을 " + Math.round(Math.abs(dh)) + "° " + (dh > 0 ? "오른쪽(+)" : "왼쪽(-)") + "으로");
+  var ds = Math.round(t.s - m.s), dl = Math.round(t.l - m.l);
+  if (Math.abs(ds) >= 6) tips.push("채도를 " + Math.abs(ds) + (ds > 0 ? " 높게" : " 낮게"));
+  if (Math.abs(dl) >= 4) tips.push("밝기를 " + Math.abs(dl) + (dl > 0 ? " 밝게" : " 어둡게"));
+  return tips.length ? tips.join(" · ") + " 하면 더 가까워져요." : "거의 완벽하게 맞췄어요!";
+}
+
+function checkAnswer() {
+  if (game.checked) return;
+  game.checked = true;
+  var mine = sliderHex();
+  var dE = colorDistance(game.target, mine);
+  // 색차 0이면 100점, 색차가 커질수록 점수가 내려감 (색차 2 정도는 눈으로 거의 구분이 안 됨)
+  var score = Math.max(0, Math.round(100 - dE * 1.5));
+  game.scores.push(score);
+  var msg = score >= 95 ? "눈이 정말 좋아요!" : score >= 85 ? "아주 비슷해요" : score >= 70 ? "꽤 가까워요" : score >= 50 ? "조금 더 연습해 봐요" : "많이 달라요";
+  document.getElementById("targetLabel").textContent = game.target;
+  document.getElementById("mineLabel").textContent = mine;
+  var last = game.round >= ROUNDS;
+  var html = '<div class="score">' + score + '점</div><p style="margin-top:8px"><b>' + msg + '</b> · 색차(ΔE) ' + dE.toFixed(1) + '</p><p class="muted">' + gameHint(game.target, mine) + '</p>';
+  if (last) {
+    var avg = Math.round(game.scores.reduce(function (a, b) { return a + b; }, 0) / game.scores.length);
+    var best = loadBest();
+    if (avg > best) { try { localStorage.setItem("colormate-game-best", avg); } catch (e) {} }
+    var grade = avg >= 95 ? "색감 마스터" : avg >= 85 ? "컬러 전문가" : avg >= 70 ? "좋은 눈썰미" : avg >= 50 ? "성장하는 중" : "연습이 필요해요";
+    html += '<div class="final">' +
+      '<span class="final-title">GAME CLEAR · 평균 점수</span>' +
+      '<div class="score">' + avg + '점</div>' +
+      '<p><b>' + grade + '</b>' + (avg > best ? " · 최고 기록 경신!" : " · 최고 기록 " + best + "점") + '</p>' +
+      '<div class="round-list">' + game.scores.map(function (sc, i) { return "<span>" + (i + 1) + "R " + sc + "</span>"; }).join("") + '</div>' +
+    '</div>';
+  }
+  document.getElementById("gameResult").innerHTML = html;
+  document.getElementById("checkBtn").disabled = true;
+  var next = document.getElementById("nextBtn");
+  next.disabled = false;
+  next.textContent = last ? "새 게임" : "다음 문제";
+  updateGameStats();
+}
+
+function nextRound() {
+  if (game.round >= ROUNDS) { game.round = 1; game.scores = []; }
+  else game.round++;
+  newTarget();
+}
+
+document.getElementById("checkBtn").onclick = checkAnswer;
+document.getElementById("nextBtn").onclick = nextRound;
+
+// ===================== 페이지 2: 보관함 (localStorage) =====================
+function loadSaved() {
+  try { return JSON.parse(localStorage.getItem("colormate-saved")) || []; }
+  catch (e) { return []; }
+}
+
+function storeSaved(list) {
+  try { localStorage.setItem("colormate-saved", JSON.stringify(list)); return true; }
+  catch (e) { showToast("이 브라우저에서는 저장할 수 없어요"); return false; }
+}
+
+function savePalette(colors, rule, name, base) {
+  var now = new Date();
+  var stamp = (now.getMonth() + 1) + "/" + now.getDate() + " " +
+              String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+  var list = loadSaved();
+  list.unshift({ name: name || RULE_NAMES[rule] + " 배색", rule: rule, date: stamp, colors: colors.slice(), base: base });
+  if (storeSaved(list)) showToast("보관함에 저장했어요!");
+}
+
+function renderSaved() {
+  var box = document.getElementById("saved");
+  var list = loadSaved();
+  if (list.length === 0) {
+    box.innerHTML = '<div class="box-title">SAVE DATA · 0</div><p class="empty">아직 저장한 팔레트가 없어요. 팔레트 생성 화면에서 [보관함에 저장]을 눌러 보세요.</p>';
+    return;
+  }
+  box.innerHTML = '<div class="box-title">SAVE DATA · ' + list.length + '</div>' + list.map(function (item, i) {
+    return '<div class="saved-item">' +
+      '<div class="name"><input type="text" class="name-input" data-rename="' + i + '" value="' + esc(item.name) + '" maxlength="30" aria-label="팔레트 이름">' + (item.date ? "<small>" + esc(item.date) + "</small>" : "") + '</div>' +
+      miniStrip(item.colors) +
+      '<button class="btn" data-load="' + i + '">불러오기</button>' +
+      '<button class="btn white" data-del="' + i + '">삭제</button>' +
+    "</div>";
+  }).join("");
+
+  box.querySelectorAll("[data-load]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var item = loadSaved()[Number(b.dataset.load)];
+      if (item.rule === "tone") {
+        // 톤 단계는 톤 단계 화면으로 불러옴
+        // 이름을 바꿔도 기준색을 잃지 않도록 저장해 둔 기준색(base)을 먼저 씀
+        var toneBase = item.base || item.colors.find(function (c) { return item.name.indexOf(c) >= 0; }) || item.colors[Math.floor(item.colors.length / 2)];
+        setColor("tonePicker", "toneHex", toneBase);
+        document.querySelector('input[name="steps"][value="' + (item.colors.length === 9 ? 9 : 10) + '"]').checked = true;
+        renderTones();
+        go("tone");
+      } else {
+        sendToGenerator(item.colors, item.rule);
+      }
+      showToast("팔레트를 불러왔어요!");
+    });
+  });
+  // 이름 칸을 고치고 Enter를 누르거나 다른 곳을 누르면 저장
+  box.querySelectorAll("[data-rename]").forEach(function (input) {
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") input.blur(); });
+    input.addEventListener("change", function () {
+      var list2 = loadSaved();
+      var name = input.value.trim() || "이름 없는 팔레트";
+      list2[Number(input.dataset.rename)].name = name;
+      input.value = name;
+      if (storeSaved(list2)) showToast("이름을 바꿨어요!");
+    });
+  });
+  box.querySelectorAll("[data-del]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var list2 = loadSaved();
+      list2.splice(Number(b.dataset.del), 1);
+      storeSaved(list2);
+      renderSaved();
+    });
+  });
+}
+
+// ===================== 페이지 3: 년도별 트렌드 컬러 =====================
+var YEARS = [
+  { year: 2026, name: "클라우드 댄서", en: "Cloud Dancer", colors: ["#F0EEE9"], desc: "구름처럼 은은하고 차분한 흰색이에요." },
+  { year: 2025, name: "모카 무스", en: "Mocha Mousse", colors: ["#A47864"], desc: "초콜릿과 커피를 닮은 따뜻한 갈색이에요." },
+  { year: 2024, name: "피치 퍼즈", en: "Peach Fuzz", colors: ["#FFBE98"], desc: "복숭아 솜털처럼 포근하고 부드러운 살구색이에요." },
+  { year: 2023, name: "비바 마젠타", en: "Viva Magenta", colors: ["#BB2649"], desc: "힘차고 대담한 붉은 자주색이에요." },
+  { year: 2022, name: "베리 페리", en: "Very Peri", colors: ["#6667AB"], desc: "보랏빛이 도는 파랑. Pantone이 이 해를 위해 새로 만든 색이에요." },
+  { year: 2021, name: "얼티밋 그레이 + 일루미네이팅", en: "Ultimate Gray + Illuminating", colors: ["#939597", "#F5DF4D"], desc: "단단한 회색과 밝은 노랑, 두 색이 함께 선정됐어요." },
+  { year: 2020, name: "클래식 블루", en: "Classic Blue", colors: ["#0F4C81"], desc: "해 질 녘 하늘처럼 차분하고 믿음직한 파랑이에요." },
+  { year: 2019, name: "리빙 코랄", en: "Living Coral", colors: ["#FF6F61"], desc: "산호초를 닮은 생기 있는 주황빛 분홍이에요." },
+  { year: 2018, name: "울트라 바이올렛", en: "Ultra Violet", colors: ["#5F4B8B"], desc: "우주처럼 신비롭고 창의적인 보라예요." },
+  { year: 2017, name: "그리너리", en: "Greenery", colors: ["#88B04B"], desc: "새싹처럼 상쾌한 연두색이에요." },
+  { year: 2016, name: "로즈 쿼츠 + 세레니티", en: "Rose Quartz + Serenity", colors: ["#F7CAC9", "#92A8D1"], desc: "연분홍과 하늘색. 처음으로 두 색이 함께 선정됐어요." }
+];
+var selectedYear = 0;
+
+function renderYears() {
+  document.getElementById("years").innerHTML = YEARS.map(function (y, i) {
+    return '<button class="year" data-year="' + i + '" aria-pressed="' + (i === selectedYear) + '">' +
+      '<div class="sw">' + y.colors.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join("") + '</div>' +
+      '<div class="txt"><b>' + y.year + '</b><span>' + y.name + '</span></div>' +
+    "</button>";
+  }).join("");
+  document.querySelectorAll("[data-year]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      selectedYear = Number(b.dataset.year);
+      renderYears();
+      renderTrendDetail();
+      window.scrollTo(0, 0);
+    });
+  });
+}
+
+function renderTrendDetail() {
+  var y = YEARS[selectedYear];
+  var main = y.colors[0];
+  var cmyk = hexToCmyk(main);
+  var suggestions = [["유사색", "analogous"], ["보색", "complementary"], ["단색", "mono"]];
+  document.getElementById("trendDetail").innerHTML =
+    '<div class="box-title">' + y.year + ' COLOR OF THE YEAR</div>' +
+    '<div class="detail">' +
+      '<div class="detail-chip">' + y.colors.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join("") + '</div>' +
+      '<div>' +
+        '<h3>' + y.name + '</h3>' +
+        '<p class="muted">' + y.en + ' · ' + y.colors.join(" / ") + ' · CMYK ' + cmyk.c + "," + cmyk.m + "," + cmyk.y + "," + cmyk.k + '</p>' +
+        '<p style="margin-top:8px">' + y.desc + '</p>' +
+        '<div class="suggest">' + suggestions.map(function (s) {
+          return '<div><div class="label">' + s[0] + ' 추천 배색</div>' + miniStrip(buildPalette(main, s[1], 5, false)) + "</div>";
+        }).join("") + '</div>' +
+        '<button class="btn" id="useYearBtn">이 색으로 팔레트 생성</button>' +
+      "</div>" +
+    "</div>";
+  document.getElementById("useYearBtn").onclick = function () {
+    pushHistory();
+    setColor("basePicker", "baseHex", main);
+    locks = [];
+    generate(false);
+    go("generate");
+  };
+}
+
+// ===================== 페이지 4: 명도대비 검사 =====================
+function mark(ok) {
+  return ok ? '<span class="pass">통과</span>' : '<span class="fail">미달</span>';
+}
+
+function updateContrast() {
+  var fg = document.getElementById("fgHex").value.toUpperCase();
+  var bg = document.getElementById("bgHex").value.toUpperCase();
+  if (!isValidHex(fg) || !isValidHex(bg)) return;
+
+  var ratio = contrastRatio(fg, bg);
+  var shown = Math.floor(ratio * 100) / 100;   // 반올림하면 4.499가 4.5로 보여 착각할 수 있어 내림 처리
+
+  var preview = document.getElementById("preview");
+  preview.style.color = fg;
+  preview.style.background = bg;
+  document.getElementById("ratio").textContent = shown.toFixed(2) + " : 1";
+  document.getElementById("aaNormal").innerHTML = mark(ratio >= 4.5);
+  document.getElementById("aaLarge").innerHTML = mark(ratio >= 3);
+  document.getElementById("aaaNormal").innerHTML = mark(ratio >= 7);
+  document.getElementById("aaaLarge").innerHTML = mark(ratio >= 4.5);
+
+  var v = document.getElementById("verdict");
+  if (ratio >= 7) v.textContent = "아주 잘 읽혀요. 어떤 글자 크기에도 안심하고 쓸 수 있어요.";
+  else if (ratio >= 4.5) v.textContent = "본문 글자로 쓰기 적당해요 (AA 통과).";
+  else if (ratio >= 3) v.textContent = "제목처럼 큰 글자(24px 이상, 굵은 글씨는 18.66px 이상)에만 쓰세요.";
+  else v.textContent = "대비가 부족해요. 글자색을 더 밝게 또는 더 어둡게 바꿔 보세요.";
+}
+
+// ===================== 입력 연결 =====================
+// 컬러 피커와 HEX 입력칸을 서로 맞춰 주는 함수
+function linkInputs(pickerId, hexId, onChange) {
+  var picker = document.getElementById(pickerId);
+  var text = document.getElementById(hexId);
+  picker.addEventListener("input", function () {
+    text.value = picker.value.toUpperCase();
+    onChange();
+  });
+  text.addEventListener("input", function () {
+    var v = text.value.trim();
+    if (v[0] !== "#") v = "#" + v;
+    if (isValidHex(v)) {
+      picker.value = v.toLowerCase();
+      text.value = v.toUpperCase();
+      onChange();
+    }
+  });
+}
+
+function setColor(pickerId, hexId, hex) {
+  document.getElementById(pickerId).value = hex.toLowerCase();
+  document.getElementById(hexId).value = hex.toUpperCase();
+}
+
+linkInputs("basePicker", "baseHex", function () { generate(false); });
+linkInputs("fgPicker", "fgHex", updateContrast);
+linkInputs("bgPicker", "bgHex", updateContrast);
+
+document.getElementById("swapBtn").onclick = function () {
+  var fg = document.getElementById("fgHex").value;
+  var bg = document.getElementById("bgHex").value;
+  setColor("fgPicker", "fgHex", bg);
+  setColor("bgPicker", "bgHex", fg);
+  updateContrast();
+};
+
+// ===================== 첫 화면 그리기 =====================
+// 팔레트 생성은 처음부터 랜덤 기준색 + 랜덤 규칙('랜덤'이 기본 선택)으로 시작
+setColor("basePicker", "baseHex", randomColor());
+generate(true);
+updateUndo();
+renderTones();
+updateContrast();
+paintSliders();
+newTarget();
+renderYears();
+renderTrendDetail();
+selectMenu(0);
+go(location.hash.slice(1) || "title");
+</script>
+</body>
+</html>
